@@ -1,0 +1,38 @@
+networks:
+  internal-network:
+    driver: bridge
+
+services:
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: admin_user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: hospital-management
+    ports:
+      - "5432:5432"
+    networks:
+      - internal-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin_user -d hospital-management"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - "F:/db_volumes/patient-service-db:/var/lib/postgresql/data" 
+  patient-service-app:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/hospital-management"
+      SPRING_DATASOURCE_USERNAME: admin_user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_SQL_INIT_MODE: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal-network
